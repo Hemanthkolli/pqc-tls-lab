@@ -1,0 +1,70 @@
+=== A. Python server with default settings (system OpenSSL defaults) ===
+[server] OpenSSL 3.5.5 27 Jan 2026; listening on https://127.0.0.1:8443
+[server] 127.0.0.1 "GET /health HTTP/1.1" 200 -
+--- Python client:
+[server] 127.0.0.1 "GET /api/tls HTTP/1.1" 200 -
+[client] OpenSSL 3.5.5 27 Jan 2026
+[client] group APIs on SSLContext: ['set_ecdh_curve']
+[client] HTTP 200
+{
+  "tls_version": "TLSv1.3",
+  "cipher": "TLS_AES_256_GCM_SHA384",
+  "group": "n/a (no SSLSocket.group() in this Python)",
+  "server_openssl": "OpenSSL 3.5.5 27 Jan 2026"
+}
+--- openssl s_client (default groups):
+    Negotiated TLS1.3 group: X25519MLKEM768
+    New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+    Protocol: TLSv1.3
+--- openssl s_client offering only X25519 (legacy client):
+    Peer Temp Key: X25519, 253 bits
+    New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+    Protocol: TLSv1.3
+--- curl -v (default) / curl --curves X25519MLKEM768:
+[server] 127.0.0.1 "GET /api/tls HTTP/1.1" 200 -
+    * SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519MLKEM768 / id-ecPublicKey
+[server] 127.0.0.1 "GET /api/tls HTTP/1.1" 200 -
+    * SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519MLKEM768 / id-ecPublicKey
+
+=== B. Python server forced to hybrid-only via OPENSSL_CONF ===
+[server] OpenSSL 3.5.5 27 Jan 2026; listening on https://127.0.0.1:8443
+[server] 127.0.0.1 "GET /health HTTP/1.1" 200 -
+--- Python client (default config):
+[server] 127.0.0.1 "GET /api/tls HTTP/1.1" 200 -
+[client] OpenSSL 3.5.5 27 Jan 2026
+[client] group APIs on SSLContext: ['set_ecdh_curve']
+[client] HTTP 200
+{
+  "tls_version": "TLSv1.3",
+  "cipher": "TLS_AES_256_GCM_SHA384",
+  "group": "n/a (no SSLSocket.group() in this Python)",
+  "server_openssl": "OpenSSL 3.5.5 27 Jan 2026"
+}
+--- openssl s_client (default groups):
+    Negotiated TLS1.3 group: X25519MLKEM768
+    New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+    Protocol: TLSv1.3
+--- openssl s_client offering only X25519 (legacy client, expect failure):
+    40C7658FC97B0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+    Negotiated TLS1.3 group: <NULL>
+    New, (NONE), Cipher is (NONE)
+    Protocol: TLSv1.3
+--- curl --curves X25519:secp256r1 (expect failure):
+    * TLSv1.3 (IN), TLS alert, handshake failure (552):
+    * TLS connect error: error:0A000410:SSL routines::ssl/tls alert handshake failure
+
+=== C. Python CLIENT restricted to classic groups via OPENSSL_CONF, default server ===
+[server] OpenSSL 3.5.5 27 Jan 2026; listening on https://127.0.0.1:8443
+[server] 127.0.0.1 "GET /health HTTP/1.1" 200 -
+--- Python client with Groups = X25519:secp256r1:
+[server] 127.0.0.1 "GET /api/tls HTTP/1.1" 200 -
+[client] HTTP 200
+  "tls_version": "TLSv1.3",
+  "cipher": "TLS_AES_256_GCM_SHA384",
+    (it works, silently classic: tls_version/cipher look identical to the PQ case and
+     Python cannot show the group - this is why you monitor the group, see docs/api-checklist.md)
+
+=== D. Same classic-only Python client vs hybrid-only Python server (proves OPENSSL_CONF is honoured) ===
+[server] OpenSSL 3.5.5 27 Jan 2026; listening on https://127.0.0.1:8443
+[server] 127.0.0.1 "GET /health HTTP/1.1" 200 -
+[client] FAILED: URLError(SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1081)'))

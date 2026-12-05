@@ -1,0 +1,55 @@
+OpenSSL: OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+
+### 1-defaults-both
+  server: <defaults>
+  client: <defaults>
+  RESULT: TLSv1.3 TLS_AES_256_GCM_SHA384 group=X25519MLKEM768
+  ClientHello sent: 1 (first one 1524 bytes)
+
+### 2-classic-client
+  server: <defaults>
+  client: -groups X25519:secp256r1
+  RESULT: TLSv1.3 TLS_AES_256_GCM_SHA384 group=X25519
+  ClientHello sent: 1 (first one 292 bytes)
+
+### 3-hybrid-only-server-classic-client
+  server: -groups X25519MLKEM768
+  client: -groups X25519:secp256r1
+  RESULT: FAILED
+    client saw: error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure
+    server log: error:0A000065:SSL routines:final_key_share:no suitable key share
+  ClientHello sent: 1 (first one 292 bytes)
+
+### 4-hybrid-only-server-default-client
+  server: -groups X25519MLKEM768
+  client: <defaults>
+  RESULT: TLSv1.3 TLS_AES_256_GCM_SHA384 group=X25519MLKEM768
+  ClientHello sent: 1 (first one 1524 bytes)
+
+### 5-hrr-keyshare-mismatch
+  server: -groups X25519MLKEM768
+  client: -groups X25519:X25519MLKEM768
+  RESULT: TLSv1.3 TLS_AES_256_GCM_SHA384 group=X25519MLKEM768
+  ClientHello sent: 2 (first one 292 bytes)  <-- HelloRetryRequest: extra round trip
+
+### 6-hrr-other-hybrid
+  server: -groups SecP256r1MLKEM768
+  client: -groups X25519MLKEM768:SecP256r1MLKEM768
+  RESULT: TLSv1.3 TLS_AES_256_GCM_SHA384 group=SecP256r1MLKEM768
+  ClientHello sent: 2 (first one 1468 bytes)  <-- HelloRetryRequest: extra round trip
+
+### 7-tls12-hybrid-only
+  server: <defaults>
+  client: -tls1_2 -groups X25519MLKEM768
+  RESULT: FAILED
+    client saw: error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure
+    server log: error:0A0000C1:SSL routines:tls_post_process_client_hello:no shared cipher
+  ClientHello sent: 1 (first one 158 bytes)
+
+### 8-tls12-defaults
+  server: <defaults>
+  client: -tls1_2
+  RESULT: TLSv1.2 ECDHE-ECDSA-AES256-GCM-SHA384 group=X25519
+  ClientHello sent: 1 (first one 182 bytes)
+
+Raw logs: results/openssl-server/

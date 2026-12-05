@@ -1,0 +1,12 @@
+# Simulates a "legacy" client/server that only knows classic groups, using the
+# same system OpenSSL. Use with OPENSSL_CONF=/path/to/this/file.
+openssl_conf = openssl_init
+
+[openssl_init]
+ssl_conf = ssl_sect
+
+[ssl_sect]
+system_default = system_default_sect
+
+[system_default_sect]
+Groups = X25519:secp256r1

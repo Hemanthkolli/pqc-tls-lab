@@ -1,0 +1,15 @@
+# OpenSSL config that restricts TLS groups for EVERY program using this
+# OpenSSL (Python, Node built against system OpenSSL, curl, ...) when you run
+# it with OPENSSL_CONF=/path/to/this/file.
+# Python 3.14 has no SSLContext.set_groups(), so this is the knob we have.
+openssl_conf = openssl_init
+
+[openssl_init]
+ssl_conf = ssl_sect
+
+[ssl_sect]
+system_default = system_default_sect
+
+[system_default_sect]
+MinProtocol = TLSv1.3
+Groups = X25519MLKEM768

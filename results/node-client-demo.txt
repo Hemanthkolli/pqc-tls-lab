@@ -1,0 +1,24 @@
+=== Which OpenSSL does this node really use? ===
+node v18.19.1; process.versions.openssl = 3.0.13
+process.config.variables.node_shared_openssl = true
+  	libcrypto.so.3 => /usr/lib/x86_64-linux-gnu/libcrypto.so.3 (0x00007d59e9c00000)
+  	libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3 (0x00007d59ea646000)
+
+--- node-default (ecdhCurve=default)
+  [node] v18.19.1, process.versions.openssl=3.0.13 (compile-time headers)
+  [node] ecdhCurve=(default auto) accepted by createSecureContext
+  [node] connected: TLSv1.3 TLS_AES_256_GCM_SHA384
+  [node] getEphemeralKeyInfo(): {}
+  server side (from s_server -trace ServerHello): NamedGroup: X25519MLKEM768 (4588)
+--- node-hybrid (ecdhCurve=X25519MLKEM768)
+  [node] v18.19.1, process.versions.openssl=3.0.13 (compile-time headers)
+  [node] ecdhCurve=X25519MLKEM768 accepted by createSecureContext
+  [node] connected: TLSv1.3 TLS_AES_256_GCM_SHA384
+  [node] getEphemeralKeyInfo(): {}
+  server side (from s_server -trace ServerHello): NamedGroup: X25519MLKEM768 (4588)
+--- node-classic (ecdhCurve=X25519:prime256v1)
+  [node] v18.19.1, process.versions.openssl=3.0.13 (compile-time headers)
+  [node] ecdhCurve=X25519:prime256v1 accepted by createSecureContext
+  [node] FAILED: ERR_SSL_SSL/TLS_ALERT_HANDSHAKE_FAILURE 40F85BF4CB720000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+  
+  server side (from s_server -trace ServerHello): no ServerHello sent

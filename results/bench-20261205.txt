@@ -1,0 +1,29 @@
+# handshake-bench 2026-12-05T09:38Z  OpenSSL 3.5.5  python 3.14.4
+# CPU: Intel(R) Core(TM) i5-5257U CPU @ 2.70GHz  (4 threads)  kernel 7.0.0-44-generic
+
+## 1. Handshake bytes (one handshake per row, s_client -trace)
+   Handshake-message lengths exclude the 4-byte handshake header and 5-byte record header.
+client offers                       ClientHello    CH record ServerHello  client sent  client read group / HRR
+X25519                                      290          299        118          379          796 X25519 / no HRR
+X25519MLKEM768                             1466         1475       1206         1555         1872 X25519MLKEM768 / no HRR
+SecP256r1MLKEM768                          1499         1508       1239         1588         1919 SecP256r1MLKEM768 / no HRR
+<openssl 3.5 default: 2 key shares>         1524         1533       1206         1613         1872 X25519MLKEM768 / no HRR
+secp384r1:X25519MLKEM768 (HRR)              357          366         84         1931         1964 X25519MLKEM768 / HRR
+
+   Typical Ethernet path: MTU 1500 -> TCP MSS 1460 (IPv4) / 1440 (IPv6).
+   A ClientHello record larger than the MSS needs 2 TCP segments.
+
+## 2. Handshake latency over loopback, N=300 full handshakes per group (Python ssl client -> openssl s_server)
+group                       N    median (ms)     p95 (ms) client CPU med (ms)
+X25519                    300          1.143        2.081              0.745
+X25519MLKEM768            300          1.493        2.875              0.952
+SecP256r1MLKEM768         300          2.038        3.389              1.275
+   (Wall time = loopback TCP + handshake work on both ends + ECDSA P-256 cert verify; server and client share this CPU.)
+
+## 3. Primitive CPU cost (openssl speed, 2 s per test, single thread)
+    256 bits ecdh (nistp256)   0.0001s  14840.2
+    253 bits ecdh (X25519)   0.0000s  22788.4
+                                  keygen    encaps    decaps keygens/s  encaps/s  decaps/s
+                    ML-KEM-768 0.000081s 0.000058s 0.000071s   12315.9   17165.2   14177.5
+                X25519MLKEM768 0.000123s 0.000143s 0.000114s    8131.7    6998.0    8798.5
+             SecP256r1MLKEM768 0.000097s 0.000146s 0.000144s   10342.4    6852.3    6922.6
